@@ -175,7 +175,10 @@ function App() {
   useEffect(() => {
     const l = new Lenis({ autoRaf: true, smoothWheel: !reduced, lerp: 0.115 });
     lenis.current = l;
+    let width = innerWidth,
+      progress = 0;
     function sync() {
+      if (width !== innerWidth) return;
       const p = Math.min(
         1,
         Math.max(
@@ -185,15 +188,25 @@ function App() {
         ),
       );
       act(Math.round(p * 3));
+      progress = p;
       hints(scrollY < 8);
       document.documentElement.style.setProperty("--progress", String(p));
     }
+    function resize() {
+      const previous = progress;
+      const rotated = width !== innerWidth;
+      width = innerWidth;
+      l.resize();
+      if (rotated)
+        l.scrollTo(l.limit * previous, { immediate: true, force: true });
+      sync();
+    }
     sync();
     l.on("scroll", sync);
-    window.addEventListener("resize", sync);
+    window.addEventListener("resize", resize);
     return () => {
       l.destroy();
-      window.removeEventListener("resize", sync);
+      window.removeEventListener("resize", resize);
     };
   }, [reduced]);
   useEffect(() => {

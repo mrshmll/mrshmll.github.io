@@ -210,36 +210,40 @@ export function sketch(kind: string) {
   }
   return texture(c);
 }
-export function note(i: number) {
+export function note(i: number, portrait: boolean) {
+  const h = portrait ? 774 : 620,
+    step = portrait ? 92 : 80;
   const a = thoughts[i],
-    c = paper(720, 620, papers[i % papers.length]);
+    c = paper(720, h, papers[i % papers.length]);
   if (i % 2) {
     for (let j = 0; j < 720; j++)
       c.clearRect(j, 0, 1, 8 + Math.sin(j * 0.06) * 4 + Math.random() * 6);
-    for (let j = 224; j < 580; j += 80) path(c, `M24 ${j}H694`, 2, "#75746a50");
+    for (let j = 224; j < h - 40; j += step)
+      path(c, `M24 ${j}H694`, 2, "#75746a50");
   }
-  text(c, a.date, 42, 90, 34);
-  text(c, "#" + a.tag, 451, 90, 34, mono, ink, 400, 230);
+  text(c, a.date, 42, 90, portrait ? 44 : 34);
+  text(c, "#" + a.tag, 434, 90, portrait ? 44 : 34, mono, ink, 400, 248);
   let line = "",
     y = 210;
-  const n = a.text.length > 48 ? 62 : 78;
+  const n = portrait ? 80 : a.text.length > 48 ? 62 : 78;
   c.font = `500 ${n}px ${hand}`;
   for (const word of a.text.split(" ")) {
     if (c.measureText(line + word).width > 630 && line) {
       text(c, line, 43, y, n, hand, ink, 500, 630);
       line = "";
-      y += 80;
+      y += step;
     }
-    if (y > 550) {
-      text(c, "…", 43, 594, 50);
+    if (y > h - 70) {
+      text(c, "…", 43, h - 26, 50);
       break;
     }
     line += word + " ";
   }
-  if (y <= 550) text(c, line, 43, y, n, hand, ink, 500, 630);
-  if (y < 460) {
+  if (y <= h - 70) text(c, line, 43, y, n, hand, ink, 500, 630);
+  if (y < h - 160) {
     if (i % 3 === 0)
       path(c, `M42 ${y + 32}q135 -16 267 -4q-82 2 -129 13`, 5, red);
+    c.translate(0, h - 620);
     if (i % 3 === 1)
       path(c, "M492 498q42 43 112 4m-101 20q58 40 127 -12", 5, ink);
     if (i % 3 === 2)
@@ -252,10 +256,16 @@ export function note(i: number) {
   }
   return texture(c);
 }
-export function dossier(i: number) {
+export function dossier(i: number, portrait: boolean) {
   const p = projects[i],
-    c = paper(860, 570, "#eae6dc");
-  text(c, `FILE  /  ${String(i + 1).padStart(2, "0")}`, 50, 91, 36);
+    c = paper(860, portrait ? 776 : 570, "#eae6dc");
+  text(
+    c,
+    `FILE / ${String(i + 1).padStart(2, "0")}`,
+    50,
+    103,
+    portrait ? 52 : 36,
+  );
   c.save();
   c.translate(673, 77);
   c.rotate(-0.08);
@@ -263,8 +273,31 @@ export function dossier(i: number) {
   c.lineWidth = 4;
   c.strokeRect(-129, -44, 258, 84);
   c.textAlign = "center";
-  text(c, p.status, 0, 14, 44, mono, red);
+  text(c, p.status, 0, 17, portrait ? 52 : 44, mono, red, 400, 228);
   c.restore();
+  if (portrait) {
+    path(c, "M48 175H812 M48 478H812", 3);
+    text(c, p.name, 42, 383, 156, sans, ink, 800, 762);
+    const stack =
+      p.stack.length > 19
+        ? p.stack.replace(" + ", " +\n").split("\n")
+        : [p.stack];
+    stack.forEach((s, j) =>
+      text(
+        c,
+        s,
+        48,
+        stack.length > 1 ? 599 + 72 * j : 647,
+        58,
+        mono,
+        ink,
+        400,
+        635,
+      ),
+    );
+    path(c, "M704 673l93 -93m-92 0h92v92", 10);
+    return texture(c);
+  }
   path(c, "M48 154H812 M48 398H812", 2);
   text(c, p.name, 42, 320, 124, sans, ink, 800, 762);
   text(c, p.stack, 48, 500, 39, mono, ink, 400, 664);

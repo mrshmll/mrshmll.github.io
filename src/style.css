@@ -335,3 +335,81 @@ footer {
     display: none;
   }
 }
+@media (max-aspect-ratio: 0.94) {
+  :root {
+    --edge: max(1.6svh, env(safe-area-inset-top));
+    --side: max(14px, 4vw);
+  }
+  nav {
+    top: var(--edge);
+    left: 55%;
+    right: auto;
+    transform: translateX(-50%);
+    flex-direction: row;
+    --step: 44px;
+  }
+  nav button {
+    justify-content: center;
+  }
+  nav:before,
+  nav:after {
+    top: 50%;
+    right: 12.5%;
+    height: 1px;
+    width: 75%;
+  }
+  nav:after {
+    transform: scaleX(var(--progress));
+    transform-origin: left;
+  }
+  .brand {
+    font-size: clamp(19px, 5.7vw, 28px);
+  }
+  .links,
+  .hint,
+  .reader,
+  .quality {
+    bottom: max(1.5svh, env(safe-area-inset-bottom));
+  }
+  .links {
+    gap: 12px;
+  }
+  .links a {
+    letter-spacing: 0.01em;
+  }
+  .light {
+    background: linear-gradient(
+      #05050799,
+      transparent 15%,
+      transparent 84%,
+      #050507aa
+    );
+  }
+  .stage {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+@media (max-width: 359px) {
+  nav {
+    left: 58%;
+  }
+  nav button {
+    width: 38px;
+  }
+  .links {
+    gap: 7px;
+  }
+  .full {
+    width: 34px;
+  }
+}
+@media (hover: none) {
+  button:hover,
+  a:hover {
+    color: inherit;
+  }
+  button:active,
+  a:active {
+    color: var(--red);
+  }
+}

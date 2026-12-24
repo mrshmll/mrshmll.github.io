@@ -54,16 +54,79 @@ try {
   }
   await go(3);
   await p.evaluate(() => {
-    window.open = url => { window.lastContact = url; return null };
+    window.open = (url) => {
+      window.lastContact = url;
+      return null;
+    };
   });
   await p.mouse.click(965, 330);
-  await p.waitForFunction(() => window.lastContact === "https://github.com/mrshmll", null, {timeout: 3000});
+  await p.waitForFunction(
+    () => window.lastContact === "https://github.com/mrshmll",
+    null,
+    { timeout: 3000 },
+  );
   await p.locator(".brand").click();
   await p.waitForFunction(() => scrollY < 2);
   await p.setViewportSize({ width: 390, height: 844 });
   await snap("phone");
   await p.locator(".quality").click();
   await p.waitForFunction(() => document.querySelector("canvas").width < 390);
+  const phone = await b.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: "reduce",
+  });
+  phone.on("pageerror", (e) => errors.push(e.message));
+  phone.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await phone.goto(p.url());
+  await phone.waitForSelector("canvas");
+  await phone.waitForSelector(".loader", { state: "detached" });
+  const anchors = phone.locator("nav button");
+  for (const [index, selector] of [
+    [1, ".thoughts"],
+    [2, ".projects"],
+  ]) {
+    await anchors.nth(index).tap();
+    await phone.waitForFunction(
+      (i) => Math.abs(scrollY - i * innerHeight) < 2,
+      index,
+    );
+    await phone.screenshot({ path: `test-results/phone-${index}.png` });
+    await phone.touchscreen.tap(108, 420);
+    await phone.waitForSelector(`dialog${selector}`, { timeout: 8000 });
+    await phone.getByLabel("Закрыть").tap();
+    await phone.waitForSelector("dialog", { state: "detached" });
+  }
+  await phone.setViewportSize({ width: 844, height: 390 });
+  await phone.waitForFunction(
+    () => Math.abs(scrollY - 2 * innerHeight) < 2,
+    null,
+    { timeout: 4000 },
+  );
+  await phone.setViewportSize({ width: 390, height: 844 });
+  await phone.waitForFunction(
+    () => Math.abs(scrollY - 2 * innerHeight) < 2,
+    null,
+    { timeout: 4000 },
+  );
+  await anchors.last().tap();
+  await phone.waitForSelector(".links");
+  await phone.screenshot({ path: "test-results/phone-desk.png" });
+  await phone.evaluate(() => {
+    window.open = (url) => {
+      window.lastContact = url;
+      return null;
+    };
+  });
+  await phone.touchscreen.tap(236, 463);
+  await phone.waitForFunction(
+    () => window.lastContact === "https://t.me/marshmll",
+    null,
+    { timeout: 4000 },
+  );
   assert.deepEqual(errors, []);
   console.log("OK");
 } finally {

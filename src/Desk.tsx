@@ -241,7 +241,7 @@ function Cable() {
     </group>
   );
 }
-function Keyboard() {
+function Keyboard({ mobile }: { mobile: boolean }) {
   const hot = useRef(-1),
     pressed = useRef(new Set<string>()),
     caps = useRef<(Mesh | null)[]>([]);
@@ -291,7 +291,7 @@ function Keyboard() {
     if (moving) invalidate();
   });
   return (
-    <group position={[0, 0, 5.5]} rotation-y={-0.032}>
+    <group position={[0, 0, mobile ? 9.13 : 5.5]} rotation-y={-0.032}>
       <Shadow w={5.56} h={2.07} />
       <RoundedBox
         args={[5.56, 0.225, 2.07]}
@@ -313,7 +313,9 @@ function Keyboard() {
       >
         <meshStandardMaterial color="#101012" />
       </RoundedBox>
-      <Cable />
+      <group scale-x={mobile ? -1 : 1}>
+        <Cable />
+      </group>
       {keys.map(({ geo, x, y, z, tilt, label }, k) =>
         label === "Fn" || label === "-" ? (
           <group key={k} position={[x, 0.256, z]}>
@@ -351,21 +353,23 @@ function Keyboard() {
           </mesh>
         ),
       )}
-      <group position={[3.56, 0.014, 0.1]} rotation-y={0.46}>
-        <Switch />
-      </group>
-      <group position={[3.97, 0.014, -0.23]} rotation-y={-0.37}>
-        <Switch />
-      </group>
-      <group position={[3.25, 0.102, -0.36]} rotation-y={-0.32}>
-        <mesh geometry={keys.find((k) => k.label === "Fn")!.geo}>
-          <meshStandardMaterial map={map} vertexColors />
-        </mesh>
-      </group>
-      <group position={[3.92, 0.1, 0.3]} rotation-y={0.32}>
-        <mesh geometry={keys.find((k) => k.label === "-")!.geo}>
-          <meshStandardMaterial map={map} vertexColors />
-        </mesh>
+      <group position={mobile ? [-5.58, 0, -3.04] : [0, 0, 0]}>
+        <group position={[3.56, 0.014, 0.1]} rotation-y={0.46}>
+          <Switch />
+        </group>
+        <group position={[3.97, 0.014, -0.23]} rotation-y={-0.37}>
+          <Switch />
+        </group>
+        <group position={[3.25, 0.102, -0.36]} rotation-y={-0.32}>
+          <mesh geometry={keys.find((k) => k.label === "Fn")!.geo}>
+            <meshStandardMaterial map={map} vertexColors />
+          </mesh>
+        </group>
+        <group position={[3.92, 0.1, 0.3]} rotation-y={0.32}>
+          <mesh geometry={keys.find((k) => k.label === "-")!.geo}>
+            <meshStandardMaterial map={map} vertexColors />
+          </mesh>
+        </group>
       </group>
     </group>
   );
@@ -415,7 +419,7 @@ export function Desk({ y, mobile }: { y: number; mobile: boolean }) {
     };
   }, []);
   useFrame(({ invalidate }, dt) => {
-    const power = lit ? 56 : 0;
+    const power = lit ? (mobile ? 10 : 56) : 0;
     if (Math.abs(lamp.current.intensity - power) > 0.01) {
       lamp.current.intensity = MathUtils.damp(
         lamp.current.intensity,
@@ -428,16 +432,22 @@ export function Desk({ y, mobile }: { y: number; mobile: boolean }) {
   });
   return (
     <group position-y={y}>
-      <mesh position={[0, -0.18, 3.54]}>
-        <boxGeometry args={[26, 0.36, 7.36]} />
+      <mesh position={[0, -0.18, mobile ? 5.4 : 3.54]}>
+        <boxGeometry args={[26, 0.36, mobile ? 11.08 : 7.36]} />
         <meshStandardMaterial map={wood} />
       </mesh>
-      <group position={[mobile ? -3.43 : -2.83, 0, 2.12]} rotation-y={0.09}>
+      <group
+        position={mobile ? [-0.43, 0, 2.4] : [-2.83, 0, 2.12]}
+        rotation-y={0.09}
+      >
         <Shadow w={5.59} h={3.9} />
         <Laptop />
       </group>
-      <Keyboard />
-      <group position={[mobile ? 1.42 : 2.68, 0, 2.23]} rotation-y={-0.13}>
+      <Keyboard mobile={mobile} />
+      <group
+        position={mobile ? [0.94, 0, 6.21] : [2.68, 0, 2.23]}
+        rotation-y={mobile ? -0.08 : -0.13}
+      >
         <Shadow w={3.3} h={2.97} />
         <RoundedBox position-y={0.057} args={[3.3, 0.105, 2.97]} radius={0.02}>
           <meshStandardMaterial color="#bbb6a8" />
@@ -472,7 +482,7 @@ export function Desk({ y, mobile }: { y: number; mobile: boolean }) {
         ))}
       </group>
       <group
-        position={[mobile ? 3.78 : 5, 0, 0.68]}
+        position={[mobile ? 3.03 : 5, 0, 0.68]}
         onClick={(e) => {
           if (e.delta < 6) toggle((v) => !v);
         }}
@@ -518,9 +528,9 @@ export function Desk({ y, mobile }: { y: number; mobile: boolean }) {
       <primitive object={target} />
       <spotLight
         ref={lamp}
-        position={[mobile ? 2.24 : 3.46, 2, 0.8]}
+        position={[mobile ? 1.49 : 3.46, 2, 0.8]}
         target={target}
-        intensity={56}
+        intensity={mobile ? 10 : 56}
         color="#ffdeb0"
         angle={0.96}
         penumbra={0.83}

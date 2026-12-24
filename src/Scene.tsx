@@ -258,7 +258,7 @@ function Identity({ img, mobile }: { img: HTMLImageElement; mobile: boolean }) {
       <Pin x={-5.48} y={2.1} red />
       <Thread from={mobile ? [0, -0.8] : [2.34, 1.6]} to={[5.6, -2.52]} />
       <Thread from={[5.6, -2.52]} to={[9, -1.8]} />
-      <Thread from={[5.6, -2.52]} to={mobile ? [2.68, -7.2] : [5.97, -4.76]} />
+      {!mobile && <Thread from={[5.6, -2.52]} to={[5.97, -4.76]} />}
       <Pin x={5.6} y={-2.52} red />
       <Paper map={maps.plan} w={3.86} h={2.7} x={-8.17} y={-2.25} a={0.21}>
         <Sheet
@@ -297,8 +297,8 @@ function Identity({ img, mobile }: { img: HTMLImageElement; mobile: boolean }) {
         map={maps.avatar}
         w={4.12}
         h={5.03}
-        x={mobile ? -0.16 : -2.69}
-        y={mobile ? 2.12 : 0.13}
+        x={mobile ? -0.04 : -2.69}
+        y={mobile ? 2.24 : 0.13}
         a={0.108}
       >
         <Sheet
@@ -318,7 +318,7 @@ function Identity({ img, mobile }: { img: HTMLImageElement; mobile: boolean }) {
         w={5.24}
         h={3.58}
         x={mobile ? 0 : 2.46}
-        y={mobile ? -2.62 : -0.08}
+        y={mobile ? -2.72 : -0.08}
         a={-0.048}
       >
         <Pin y={1.62} red />
@@ -349,16 +349,23 @@ function Collection({
 }) {
   const notes = kind === "thoughts",
     items = notes ? thoughts : projects;
+  const portrait = cols === 2;
+  const height = portrait ? (notes ? 3.51 : 3.24) : notes ? 2.82 : 2.38;
+  const pin = height / 2 - 0.17;
   const maps = useMemo(
-    () => items.map((_, i) => (notes ? print.note(i) : print.dossier(i))),
-    [items, notes],
+    () =>
+      items.map((_, i) =>
+        notes ? print.note(i, portrait) : print.dossier(i, portrait),
+      ),
+    [items, notes, portrait],
   );
+  useEffect(() => () => maps.forEach((map) => map.dispose()), [maps]);
   const positions = maps.map((_, i): XY => [
     cx + ((i % cols) - (cols - 1) / 2) * (notes ? 3.77 : 3.98),
     cy +
       ((Math.ceil(items.length / cols) - 1) / 2 - Math.floor(i / cols)) *
-        (notes ? 3.53 : 3.1) +
-      (notes ? 0.17 * Math.sin(i * 4) : 0),
+        rowSpacing(notes, portrait) +
+      (notes ? (portrait ? 0.08 : 0.17) * Math.sin(i * 4) : 0),
   ]);
   return (
     <>
@@ -369,8 +376,8 @@ function Collection({
           <group key={i}>
             {notes && next && (
               <Thread
-                from={[x, y + 1.2]}
-                to={[next[0], next[1] + 1.2]}
+                from={[x, y + pin]}
+                to={[next[0], next[1] + pin]}
                 sag={i % cols === cols - 1 ? 0.14 : 1.04}
               />
             )}
@@ -378,18 +385,21 @@ function Collection({
               x={x}
               y={y}
               w={notes ? 3.27 : 3.59}
-              h={notes ? 2.82 : 2.38}
-              a={(notes ? 0.104 : 0.043) * Math.cos(i * 4 + 0.4)}
+              h={height}
+              a={
+                (portrait ? 0.052 : notes ? 0.104 : 0.043) *
+                Math.cos(i * 4 + 0.4)
+              }
               map={map}
               curl={notes}
               open={() => open(kind, i)}
             >
               {!notes && i % 3 === 1 ? (
-                <Clip y={1.19} />
+                <Clip y={height / 2} />
               ) : (
-                <Pin y={notes ? 1.23 : 1.04} red={i % 3 === 0} />
+                <Pin y={pin} red={i % 3 === 0} />
               )}
-              {notes && i % 3 === 1 && (
+              {notes && !portrait && i % 3 === 1 && (
                 <Sheet
                   map={tape}
                   x={1.32}
@@ -408,6 +418,9 @@ function Collection({
     </>
   );
 }
+function rowSpacing(notes: boolean, portrait: boolean) {
+  return portrait ? (notes ? 4.04 : 3.82) : notes ? 3.53 : 3.1;
+}
 export function Scene({
   img,
   open,
@@ -423,12 +436,31 @@ export function Scene({
     aspect = width / height,
     mobile = aspect < 0.94,
     cols = mobile ? 2 : 3;
-  const nh = Math.ceil(thoughts.length / cols) * 3.53,
-    ph = Math.ceil(projects.length / cols) * 3.1;
-  const ny = -(mobile ? 6.6 : 4.08) - nh / 2,
-    py = ny - nh / 2 - 1.85 - ph / 2,
-    desk = py - ph / 2 - 3.1,
-    top = mobile ? 5.74 : 5.48,
+  const nh = Math.ceil(thoughts.length / cols) * rowSpacing(true, mobile),
+    ph = Math.ceil(projects.length / cols) * rowSpacing(false, mobile);
+  const identitySpan = Math.max(
+    mobile ? 12.9 : 9.12,
+    (mobile ? 6.14 : 14.38) / aspect,
+  );
+  const notesSpan = Math.max(
+    nh + (mobile ? 3 : 2.26),
+    (mobile ? 8.06 : 15.5) / aspect,
+  );
+  const workSpan = Math.max(
+    ph + (mobile ? 3 : 1.85),
+    (mobile ? 8.5 : 16) / aspect,
+  );
+  // Keep the neighbouring papers outside the portrait viewport at each stop.
+  const ny = mobile
+      ? -Math.max(identitySpan / 2 + nh / 2, notesSpan / 2 + 5.25)
+      : -4.08 - nh / 2,
+    py =
+      ny -
+      nh / 2 -
+      (mobile ? Math.max(notesSpan - nh, workSpan - ph) / 2 + 0.45 : 1.85) -
+      ph / 2,
+    desk = py - (mobile ? workSpan / 2 + 3.1 : ph / 2 + 3.1),
+    top = mobile ? identitySpan / 2 + 1 : 5.48,
     bottom = desk + 1.32;
   const board = useMemo(() => print.surface(), []),
     pos = useRef([0, 0]),
@@ -466,13 +498,13 @@ export function Scene({
       mix = (...n: number[]) => MathUtils.lerp(n[i], n[i + 1], t);
     const x = mix(0, mobile ? 0.8 : 2.2, -0.25, 0),
       y = mix(0, ny, py, desk + 0.24),
-      z = mix(0, 0, 0, 3.47),
-      angle = mix(0, 0, 0, 0.92);
+      z = mix(0, 0, 0, mobile ? 5.7 : 3.47),
+      angle = mix(0, 0, 0, mobile ? 1.19 : 0.92);
     const span = mix(
-      Math.max(mobile ? 12.1 : 9.12, (mobile ? 6.48 : 14.38) / aspect),
-      Math.max(nh + 2.26, (mobile ? 8.62 : 15.5) / aspect),
-      Math.max(ph + 1.85, (mobile ? 9.25 : 16) / aspect),
-      Math.max(7.4, (mobile ? 7.2 : 13.4) / aspect),
+      identitySpan,
+      notesSpan,
+      workSpan,
+      mobile ? Math.max(14.35, 6.65 / aspect) : Math.max(7.4, 13.4 / aspect),
     );
     const d = span / (2 * Math.tan(Math.PI / 9));
     const targetX = mobile || reduced ? 0 : pointer.x * 0.48,
