@@ -136,7 +136,7 @@ export function Laptop() {
     [],
   );
   return (
-    <group position-y={0.014}>
+    <group position-y={0.001}>
       {parts.map((geometry, i) => (
         <mesh key={i} geometry={geometry}>
           <meshStandardMaterial

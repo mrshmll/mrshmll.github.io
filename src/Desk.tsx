@@ -16,12 +16,26 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { canvas, directory, grain, shadow, surface, texture } from "./print";
 import { contacts } from "./data/boardData";
 const flat = -Math.PI / 2,
-  shade = shadow();
-function Shadow({ w, h }: { w: number; h: number }) {
+  shade = shadow(10),
+  paperShade = shadow();
+function Shadow({
+  w,
+  h,
+  paper = false,
+}: {
+  w: number;
+  h: number;
+  paper?: boolean;
+}) {
   return (
-    <mesh rotation-x={flat} position={[0.08, 0.009, 0.08]}>
-      <planeGeometry args={[w * 1.25, h * 1.25]} />
-      <meshBasicMaterial transparent map={shade} depthWrite={false} />
+    <mesh rotation-x={flat} position={[0, 0.002, 0]}>
+      <planeGeometry args={[(w * 512) / 416, (h * 512) / 416]} />
+      <meshBasicMaterial
+        transparent
+        map={paper ? paperShade : shade}
+        opacity={paper ? 0.63 : 0.9}
+        depthWrite={false}
+      />
     </mesh>
   );
 }
@@ -134,7 +148,7 @@ function makeKeycaps() {
         geo,
         x: (center - 7.5) * unit,
         z: (r - 2) * unit,
-        y: [0.372, 0.356, 0.344, 0.342, 0.348][r],
+        y: [0.355, 0.339, 0.327, 0.325, 0.331][r],
         tilt: [0.11, 0.07, 0.015, -0.05, -0.09][r],
       };
     });
@@ -296,7 +310,7 @@ function Keyboard({ mobile }: { mobile: boolean }) {
       <RoundedBox
         args={[5.56, 0.225, 2.07]}
         radius={0.07}
-        position-y={0.13}
+        position-y={0.113}
         smoothness={2}
       >
         <meshStandardMaterial
@@ -308,7 +322,7 @@ function Keyboard({ mobile }: { mobile: boolean }) {
       <RoundedBox
         args={[5.39, 0.035, 1.88]}
         radius={0.017}
-        position-y={0.241}
+        position-y={0.224}
         smoothness={1}
       >
         <meshStandardMaterial color="#101012" />
@@ -318,7 +332,7 @@ function Keyboard({ mobile }: { mobile: boolean }) {
       </group>
       {keys.map(({ geo, x, y, z, tilt, label }, k) =>
         label === "Fn" || label === "-" ? (
-          <group key={k} position={[x, 0.256, z]}>
+          <group key={k} position={[x, 0.239, z]}>
             <Switch />
           </group>
         ) : (
@@ -354,10 +368,10 @@ function Keyboard({ mobile }: { mobile: boolean }) {
         ),
       )}
       <group position={mobile ? [-5.58, 0, -3.04] : [0, 0, 0]}>
-        <group position={[3.56, 0.014, 0.1]} rotation-y={0.46}>
+        <group position={[3.56, 0, 0.1]} rotation-y={0.46}>
           <Switch />
         </group>
-        <group position={[3.97, 0.014, -0.23]} rotation-y={-0.37}>
+        <group position={[3.97, 0, -0.23]} rotation-y={-0.37}>
           <Switch />
         </group>
         <group position={[3.25, 0.102, -0.36]} rotation-y={-0.32}>
@@ -448,11 +462,11 @@ export function Desk({ y, mobile }: { y: number; mobile: boolean }) {
         position={mobile ? [0.94, 0, 6.21] : [2.68, 0, 2.23]}
         rotation-y={mobile ? -0.08 : -0.13}
       >
-        <Shadow w={3.3} h={2.97} />
-        <RoundedBox position-y={0.057} args={[3.3, 0.105, 2.97]} radius={0.02}>
+        <Shadow w={3.3} h={2.97} paper />
+        <RoundedBox position-y={0.009} args={[3.3, 0.018, 2.97]} radius={0.006}>
           <meshStandardMaterial color="#bbb6a8" />
         </RoundedBox>
-        <mesh rotation-x={flat} position-y={0.116}>
+        <mesh rotation-x={flat} position-y={0.019}>
           <planeGeometry args={[3.3, 2.97]} />
           <meshBasicMaterial
             map={cards[active + 1]}
@@ -463,7 +477,7 @@ export function Desk({ y, mobile }: { y: number; mobile: boolean }) {
           <mesh
             key={url}
             rotation-x={flat}
-            position={[0, 0.13, (i - 1) * 0.685 + 0.31]}
+            position={[0, 0.022, (i - 1) * 0.685 + 0.31]}
             onClick={(e) => {
               if (e.delta < 6) window.open(url, "_blank", "noopener");
             }}

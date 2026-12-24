@@ -36,8 +36,8 @@ export const thoughts = [
   { date: "24.12.26", tag: "desk", text: "красные свитчи всё-таки оставить." },
   {
     date: "24.12.26",
-    tag: "rust",
-    text: "как быстро pure.gram откроет чат без сети?",
+    tag: "5opka",
+    text: "42",
   },
 ];
 export const projects: {

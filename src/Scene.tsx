@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   Group,
+  MeshBasicMaterial,
   CatmullRomCurve3,
   MathUtils,
   PlaneGeometry,
@@ -162,8 +163,7 @@ function Paper({
   children?: ReactNode;
   curl?: boolean;
 }) {
-  const ref = useRef<Group>(null!),
-    shadow = useRef<Group>(null!),
+  const outline = useRef<MeshBasicMaterial>(null),
     hover = useRef(false),
     invalidate = useThree((s) => s.invalidate);
   const shape = useMemo(() => {
@@ -172,27 +172,25 @@ function Paper({
     for (let i = 0; i < p.count; i++) {
       const u = p.getX(i) / w + 0.5,
         v = 0.5 - p.getY(i) / h;
-      p.setZ(i, (curl ? 0.25 : 0.045) * v ** 4 * u ** 4);
+      p.setZ(i, (curl ? 0.1 : 0.025) * v ** 4 * u ** 4);
     }
     g.computeVertexNormals();
     return g;
   }, [w, h, curl]);
   useEffect(() => () => shape.dispose(), [shape]);
   useFrame((_, dt) => {
-    const z = hover.current ? 0.32 : 0.09;
-    if (Math.abs(ref.current.position.z - z) > 0.0005) {
-      ref.current.position.z = MathUtils.damp(
-        ref.current.position.z,
-        z,
-        15,
-        Math.min(dt, 0.04),
-      );
-      const lift = ref.current.position.z - 0.09;
-      shadow.current.position.set(lift * 0.28, -lift * 0.5, 0);
-      shadow.current.scale.setScalar(1 + lift * 0.08);
-      ref.current.rotation.x = -lift * 0.22;
-      invalidate();
-    }
+    const material = outline.current;
+    if (!material) return;
+    const target = hover.current ? 0.46 : 0;
+    if (material.opacity === target) return;
+    material.opacity = MathUtils.damp(
+      material.opacity,
+      target,
+      23,
+      Math.min(dt, 0.04),
+    );
+    if (Math.abs(material.opacity - target) < 0.002) material.opacity = target;
+    else invalidate();
   });
   function over(on: boolean) {
     if (!open) return;
@@ -202,20 +200,35 @@ function Paper({
   }
   return (
     <group position={[x, y, 0]} rotation-z={a}>
-      <group ref={shadow}>
-        <Sheet
-          map={shade}
-          w={w * 1.24}
-          h={h * 1.24}
-          x={0.047}
-          y={-0.054}
-          z={0.052}
-        />
-      </group>
-      <group ref={ref} position-z={0.09}>
+      <Sheet
+        map={shade}
+        w={(w * 512) / 416}
+        h={((curl ? h * 0.985 : h) * 512) / 416}
+        x={0.011}
+        y={curl ? -0.035 : -0.014}
+        z={0.052}
+      />
+      <group position-z={0.07}>
+        {open && (
+          <mesh
+            geometry={shape}
+            scale={[1 + 0.034 / w, 1 + 0.034 / h, 1]}
+            position-z={-0.005}
+          >
+            <meshBasicMaterial
+              ref={outline}
+              transparent
+              opacity={0}
+              depthWrite={false}
+              map={map}
+            />
+          </mesh>
+        )}
         <mesh
           geometry={shape}
-          onPointerOver={() => over(true)}
+          onPointerOver={(e) => {
+            if (e.pointerType !== "touch") over(true);
+          }}
           onPointerOut={() => over(false)}
           onClick={(e) => {
             if (open && e.delta < 6) {

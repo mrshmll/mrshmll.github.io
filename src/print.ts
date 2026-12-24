@@ -167,16 +167,18 @@ export function tape() {
   grain(c, 31);
   return texture(c);
 }
-export function shadow() {
+export function shadow(radius = 0) {
   const c = canvas(512, 512);
-  for (const [blur, y] of [
-    [22, 15],
-    [7, 4],
+  c.beginPath();
+  c.roundRect(48, 48, 416, 416, radius);
+  for (const [blur, offset, alpha] of [
+    [16, 2, 0.28],
+    [5, 1, 0.64],
   ]) {
-    c.shadowColor = "#000e";
+    c.shadowColor = `rgba(0,0,0,${alpha})`;
     c.shadowBlur = blur;
-    c.shadowOffsetY = y;
-    c.fillRect(48, 48, 416, 416);
+    c.shadowOffsetY = offset;
+    c.fill();
   }
   return texture(c);
 }
@@ -223,6 +225,11 @@ export function note(i: number, portrait: boolean) {
   }
   text(c, a.date, 42, 90, portrait ? 44 : 34);
   text(c, "#" + a.tag, 434, 90, portrait ? 44 : 34, mono, ink, 400, 248);
+  if (a.text.length <= 4) {
+    c.textAlign = "center";
+    text(c, a.text, 360, h / 2 + 118, 276, hand, ink, 500, 620);
+    return texture(c);
+  }
   let line = "",
     y = 210;
   const n = portrait ? 80 : a.text.length > 48 ? 62 : 78;
